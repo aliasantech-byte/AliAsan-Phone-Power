@@ -50,6 +50,7 @@ class MainActivity : Activity() {
 
         addTitle(root, "توان‌سنج گوشی علی آسان")
         addText(root, "شناسنامه کامل گوشی و بررسی سازگاری بازی‌ها")
+        addText(root, "نمودارها تخمینی هستند و اجرای روان یا FPS مشخصی را تضمین نمی‌کنند. اطلاعات ناموجود با خط تیره نمایش داده می‌شود.")
 
         addSection(root, "مشخصات عمومی")
         addRow(root, "برند", Build.MANUFACTURER)
@@ -240,7 +241,7 @@ class MainActivity : Activity() {
         val ram = getRamGb()
         val storage = getFreeStorageGb()
         val cores = Runtime.getRuntime().availableProcessors()
-        val gl = getGlNumber()?.let { it / 0x10000 }
+        val gl = getGlNumber()?.let { (it shr 16) + (it and 0xffff) / 10.0 }
         val metrics = mutableListOf<PowerMetric>()
 
         fun ratio(actual: Double?, required: Double?): Int? {
@@ -254,7 +255,7 @@ class MainActivity : Activity() {
         metrics += PowerMetric("اندروید", game.android?.let {
             (Build.VERSION.SDK_INT.toDouble() / it * 100.0).toInt().coerceIn(0, 100)
         })
-        metrics += PowerMetric("OpenGL", ratio(gl?.toDouble(), game.gl?.let { (it / 10).toDouble() }))
+        metrics += PowerMetric("OpenGL", ratio(gl, game.gl?.let { it / 10.0 }))
         metrics += PowerMetric("۶۴ بیت", if (game.bit64) {
             if (is64Bit()) 100 else 0
         } else null)
