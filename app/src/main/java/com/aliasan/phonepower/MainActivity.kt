@@ -22,6 +22,13 @@ import android.widget.TextView
 import java.io.File
 import java.util.Locale
 
+private data class GameAssessment(
+    val title: String,
+    val detail: String,
+    val score: Int?,
+    val confidence: Int
+)
+
 class MainActivity : Activity() {
 
     private val blue = Color.rgb(25, 80, 160)
@@ -212,20 +219,18 @@ class MainActivity : Activity() {
         addSection(root, category)
 
         for (game in games) {
-            val result = checkGame(game)
+            val metrics = buildGameMetrics(game)
+            val assessment = assessGame(game, metrics)
             addRow(
                 root,
                 game.name,
-                result.first + "\n" + result.second
+                assessment.title + "\n" + assessment.detail +
+                    "\nاطمینان تحلیل: " + assessment.confidence + "٪"
             )
-            val metrics = buildGameMetrics(game)
-            val score = metrics.mapNotNull { it.score }.let {
-                if (it.isEmpty()) null else it.average().toInt()
-            }
             addText(
                 root,
-                if (score == null) "امتیاز تطبیق: داده کافی نیست"
-                else "امتیاز تطبیق تخمینی: $score از ۱۰۰"
+                if (assessment.score == null) "امتیاز تطبیق: داده کافی نیست"
+                else "امتیاز تطبیق تخمینی: ${assessment.score} از ۱۰۰"
             )
             root.addView(
                 GamePowerChartView(this, metrics),
@@ -241,7 +246,7 @@ class MainActivity : Activity() {
         val ram = getRamGb()
         val storage = getFreeStorageGb()
         val cores = Runtime.getRuntime().availableProcessors()
-        val gl = getGlNumber()?.let { (it shr 16) + (it and 0xffff) / 10.0 }
+        val gl = getGlNumber()?.let { glVersionValue(it) }
         val metrics = mutableListOf<PowerMetric>()
 
         fun ratio(actual: Double?, required: Double?): Int? {
@@ -263,54 +268,81 @@ class MainActivity : Activity() {
         return metrics
     }
 
-    private fun checkGame(game: Game): Pair<String, String> {
+    private fun assessGame(
+        game: Game,
+        metrics: List<PowerMetric>
+    ): GameAssessment {
         val failures = mutableListOf<String>()
 
-        if (game.android != null &&
-            Build.VERSION.SDK_INT < game.android
-        ) failures.add("نسخه اندروید کافی نیست")
+        if (game.android != null && Build.VERSION.SDK_INT < game.android) {
+            failures.add("نسخه اندروید پایین‌تر از حداقل موردنیاز است")
+        }
 
         val ram = getRamGb()
         if (game.ram != null && ram != null && ram < game.ram) {
-            failures.add("RAM کمتر از حداقل اعلام‌شده است")
+            failures.add("RAM گوشی از حداقل اعلام‌شده کمتر است")
         }
 
         val storage = getFreeStorageGb()
-        if (game.storage != null &&
-            storage != null && storage < game.storage
-        ) failures.add("فضای آزاد کافی نیست")
+        if (game.storage != null && storage != null && storage < game.storage) {
+            failures.add("فضای ذخیره‌سازی آزاد کافی نیست")
+        }
 
         val gl = getGlNumber()
-        if (game.gl != null && gl != null && gl < game.gl) {
-            failures.add("نسخه OpenGL ES کافی نیست")
+        val requiredGl = game.gl?.let { ((it / 10) shl 16) or (it % 10) }
+        if (requiredGl != null && gl != null && gl < requiredGl) {
+            failures.add("نسخه OpenGL ES پایین‌تر از حداقل موردنیاز است")
         }
 
         if (game.cores != null &&
             Runtime.getRuntime().availableProcessors() < game.cores
-        ) failures.add("تعداد هسته‌های قابل استفاده کافی نیست")
+        ) {
+            failures.add("تعداد هسته‌های قابل استفاده کمتر از حداقل است")
+        }
 
         if (game.bit64 && !is64Bit()) {
-            failures.add("پشتیبانی ۶۴ بیتی تأیید نشده است")
+            failures.add("معماری ۶۴ بیتی موردنیاز تأمین نشده است")
         }
 
-        if (failures.isNotEmpty()) {
-            return Pair(
-                "برخی حداقل‌ها تأمین نشده",
-                failures.joinToString("، ")
-            )
+        val knownMetrics = metrics.mapNotNull { it.score }
+        val score = if (knownMetrics.isEmpty()) null else knownMetrics.average().toInt()
+        val requiredCount = listOf(
+            game.android, game.ram, game.storage, game.gl, game.cores,
+            if (game.bit64) 1 else null
+        ).count { it != null }
+        val confidence = if (requiredCount == 0) 0
+            else (knownMetrics.size * 100 / requiredCount).coerceIn(0, 100)
+
+        val title = when {
+            failures.isNotEmpty() -> "احتمال ناسازگاری"
+            score == null || knownMetrics.size < 2 -> "اطلاعات کافی برای تشخیص وجود ندارد"
+            game.extra.isNotBlank() -> "احتمالاً قابل اجرا؛ نیازمند بررسی بیشتر"
+            score >= 85 -> "احتمالاً قابل اجرا"
+            score >= 60 -> "احتمال اجرا با تنظیمات گرافیکی پایین‌تر"
+            else -> "احتمال اجرای ضعیف"
         }
 
-        if (game.extra.isNotEmpty()) {
-            return Pair(
-                "نیازمند بررسی بیشتر",
-                game.extra
-            )
+        val detail = when {
+            failures.isNotEmpty() -> failures.joinToString("؛ ")
+            score == null || knownMetrics.size < 2 ->
+                "نیازمندی‌های معتبر بازی هنوز کامل ثبت نشده‌اند."
+            game.extra.isNotBlank() ->
+                game.extra + "؛ مدل GPU و عملکرد واقعی هنوز تأیید نشده است."
+            score >= 85 ->
+                "نیازمندی‌های ثبت‌شده با مشخصات گوشی هم‌خوانی خوبی دارند؛ اجرای روان تضمین نمی‌شود."
+            score >= 60 ->
+                "ممکن است لازم باشد کیفیت گرافیکی و جزئیات بازی را کاهش دهید."
+            else ->
+                "بخشی از مشخصات ثبت‌شده با نیاز بازی فاصله دارد."
         }
 
-        return Pair(
-            "حداقل‌های اعلام‌شده را دارد",
-            "اجرای روان تضمین نمی‌شود."
-        )
+        return GameAssessment(title, detail, score, confidence)
+    }
+
+    private fun glVersionValue(packed: Int): Double {
+        val major = packed ushr 16
+        val minor = packed and 0xffff
+        return major + minor / 10.0
     }
 
     private fun getRamGb(): Double? {
