@@ -217,7 +217,49 @@ class MainActivity : Activity() {
                 game.name,
                 result.first + "\n" + result.second
             )
+            val metrics = buildGameMetrics(game)
+            val score = metrics.mapNotNull { it.score }.let {
+                if (it.isEmpty()) null else it.average().toInt()
+            }
+            addText(
+                root,
+                if (score == null) "امتیاز تطبیق: داده کافی نیست"
+                else "امتیاز تطبیق تخمینی: $score از ۱۰۰"
+            )
+            root.addView(
+                GamePowerChartView(this, metrics),
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (150 * resources.displayMetrics.density).toInt()
+                ).apply { bottomMargin = (12 * resources.displayMetrics.density).toInt() }
+            )
         }
+    }
+
+    private fun buildGameMetrics(game: Game): List<PowerMetric> {
+        val ram = getRamGb()
+        val storage = getFreeStorageGb()
+        val cores = Runtime.getRuntime().availableProcessors()
+        val gl = getGlNumber()?.let { it / 0x10000 }
+        val metrics = mutableListOf<PowerMetric>()
+
+        fun ratio(actual: Double?, required: Double?): Int? {
+            if (actual == null || required == null || required <= 0.0) return null
+            return (actual / required * 100.0).toInt().coerceIn(0, 100)
+        }
+
+        metrics += PowerMetric("RAM", ratio(ram, game.ram))
+        metrics += PowerMetric("حافظه", ratio(storage, game.storage))
+        metrics += PowerMetric("هسته", ratio(cores.toDouble(), game.cores?.toDouble()))
+        metrics += PowerMetric("اندروید", game.android?.let {
+            (Build.VERSION.SDK_INT.toDouble() / it * 100.0).toInt().coerceIn(0, 100)
+        })
+        metrics += PowerMetric("OpenGL", ratio(gl?.toDouble(), game.gl?.let { (it / 10).toDouble() }))
+        metrics += PowerMetric("۶۴ بیت", if (game.bit64) {
+            if (is64Bit()) 100 else 0
+        } else null)
+        metrics += PowerMetric("GPU", null)
+        return metrics
     }
 
     private fun checkGame(game: Game): Pair<String, String> {
