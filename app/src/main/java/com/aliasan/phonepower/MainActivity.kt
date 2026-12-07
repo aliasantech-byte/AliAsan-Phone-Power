@@ -306,12 +306,12 @@ class MainActivity : Activity() {
             card.addView(detail)
             card.addView(confidence)
             card.addView(score)
-            val chart = GamePowerChartView(this, metrics).apply {
+            val chart = GamePowerChartView(this, assessment.score).apply {
                 setPadding(dp(4), dp(5), dp(4), dp(2))
                 background = rounded(Color.rgb(247, 249, 252), 13)
             }
             card.addView(chart, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(142)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(170)
             ).apply { topMargin = dp(10) })
             root.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
