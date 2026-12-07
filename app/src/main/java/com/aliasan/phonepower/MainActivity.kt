@@ -299,19 +299,49 @@ class MainActivity : Activity() {
                 setTextColor(navy)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             }
+            val resultCaption = TextView(this).apply {
+                text = "نتیجه بررسی سازگاری"
+                textSize = 12f
+                setTextColor(muted)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, dp(12), 0, dp(6))
+            }
+            val statusColor = when {
+                assessment.title.contains("ناسازگاری") -> Color.rgb(190, 55, 55)
+                assessment.title.contains("قابل اجرا") && (assessment.score ?: 0) >= 70 ->
+                    Color.rgb(20, 135, 83)
+                else -> Color.rgb(39, 93, 164)
+            }
+            val statusBackground = when {
+                assessment.title.contains("ناسازگاری") -> Color.rgb(255, 235, 235)
+                assessment.title.contains("قابل اجرا") && (assessment.score ?: 0) >= 70 ->
+                    Color.rgb(225, 248, 237)
+                else -> Color.rgb(232, 241, 253)
+            }
             val status = TextView(this).apply {
                 text = assessment.title
-                textSize = 13f
-                setTextColor(blue)
-                setPadding(dp(10), dp(7), dp(10), dp(7))
-                background = rounded(Color.rgb(233, 241, 251), 12)
+                textSize = 19f
+                setTextColor(statusColor)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(15), dp(12), dp(15))
+                minHeight = dp(62)
+                background = rounded(statusBackground, 16)
+            }
+            val requirementCaption = TextView(this).apply {
+                text = "نیازمندی‌های ثبت‌شده و وضعیت گوشی"
+                textSize = 14f
+                setTextColor(navy)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, dp(12), 0, dp(2))
             }
             val detail = TextView(this).apply {
                 text = assessment.detail
-                textSize = 13f
+                textSize = 15f
                 setTextColor(dark)
-                setLineSpacing(dp(3).toFloat(), 1f)
-                setPadding(0, dp(9), 0, dp(6))
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setLineSpacing(dp(4).toFloat(), 1.05f)
+                setPadding(0, dp(7), 0, dp(8))
             }
             val confidence = TextView(this).apply {
                 text = "اطمینان تحلیل: ${assessment.confidence}٪"
@@ -321,15 +351,18 @@ class MainActivity : Activity() {
             val score = TextView(this).apply {
                 text = if (assessment.score == null) "امتیاز تطبیق: داده کافی نیست"
                     else "امتیاز تطبیق تخمینی: ${assessment.score} از ۱۰۰"
-                textSize = 13f
+                textSize = 17f
                 setTextColor(if ((assessment.score ?: 0) >= 70) Color.rgb(25, 145, 91) else blue)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(0, dp(9), 0, dp(4))
+                gravity = Gravity.CENTER
+                setPadding(0, dp(10), 0, dp(5))
             }
             card.addView(name)
+            card.addView(resultCaption)
             card.addView(status, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(9) })
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            card.addView(requirementCaption)
             card.addView(detail)
             card.addView(confidence)
             card.addView(score)
