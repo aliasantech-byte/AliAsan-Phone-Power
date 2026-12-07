@@ -15,6 +15,7 @@ import android.os.BatteryManager
 import android.os.Environment
 import android.os.StatFs
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -31,8 +32,20 @@ private data class GameAssessment(
 
 class MainActivity : Activity() {
 
-    private val blue = Color.rgb(25, 80, 160)
+    private val navy = Color.rgb(16, 29, 53)
+    private val blue = Color.rgb(39, 93, 164)
+    private val green = Color.rgb(37, 200, 120)
     private val dark = Color.rgb(35, 45, 60)
+    private val muted = Color.rgb(111, 124, 144)
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun rounded(color: Int, radius: Int): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
 
     data class Game(
         val name: String,
@@ -47,17 +60,65 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = navy
+        window.navigationBarColor = navy
+        if (Build.VERSION.SDK_INT >= 23) {
+            window.decorView.systemUiVisibility = 0
+        }
 
-        val scroll = ScrollView(this)
-        scroll.setBackgroundColor(Color.rgb(245, 247, 250))
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.rgb(242, 245, 249))
+            clipToPadding = false
+            isFillViewport = true
+        }
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        root.setPadding(18, 22, 18, 22)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(16), dp(16), dp(16), dp(24))
+        }
 
-        addTitle(root, "توان‌سنج گوشی علی آسان")
-        addText(root, "شناسنامه کامل گوشی و بررسی سازگاری بازی‌ها")
-        addText(root, "نمودارها تخمینی هستند و اجرای روان یا FPS مشخصی را تضمین نمی‌کنند. اطلاعات ناموجود با خط تیره نمایش داده می‌شود.")
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(22), dp(20), dp(22))
+            background = rounded(navy, 24)
+            elevation = dp(3).toFloat()
+        }
+        val brand = TextView(this).apply {
+            text = "علی آسان  •  ابزارهای هوشمند"
+            textSize = 12f
+            setTextColor(Color.rgb(174, 197, 226))
+        }
+        val title = TextView(this).apply {
+            text = "توان‌سنج گوشی"
+            textSize = 27f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(8), 0, dp(4))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        val subtitle = TextView(this).apply {
+            text = "شناسنامه سخت‌افزار و بررسی سازگاری بازی‌ها"
+            textSize = 14f
+            setTextColor(Color.rgb(220, 229, 241))
+        }
+        val tag = TextView(this).apply {
+            text = "سریع و آسان"
+            textSize = 12f
+            setTextColor(navy)
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            background = rounded(green, 30)
+        }
+        header.addView(brand)
+        header.addView(title)
+        header.addView(subtitle)
+        header.addView(tag, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(16) })
+        root.addView(header, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(12) })
+
+        addText(root, "اطلاعات دستگاه از سیستم خوانده می‌شود. نتیجه سازگاری بازی‌ها تخمینی است و اجرای روان یا FPS مشخصی را تضمین نمی‌کند.")
 
         addSection(root, "مشخصات عمومی")
         addRow(root, "برند", Build.MANUFACTURER)
@@ -70,11 +131,7 @@ class MainActivity : Activity() {
         addRow(root, "نسخه بیلد", Build.DISPLAY)
 
         addSection(root, "پردازنده و حافظه")
-        addRow(
-            root,
-            "تعداد هسته‌های قابل استفاده",
-            Runtime.getRuntime().availableProcessors().toString()
-        )
+        addRow(root, "تعداد هسته‌های قابل استفاده", Runtime.getRuntime().availableProcessors().toString())
         addRow(root, "معماری پردازنده", getAbi())
         addRow(root, "پشتیبانی ۶۴ بیتی", if (is64Bit()) "بله" else "خیر یا نامشخص")
         addRow(root, "حافظه RAM کل", formatGb(getRamGb()))
@@ -82,11 +139,7 @@ class MainActivity : Activity() {
 
         addSection(root, "صفحه‌نمایش و گرافیک")
         val metrics = resources.displayMetrics
-        addRow(
-            root,
-            "وضوح صفحه",
-            "${metrics.widthPixels} × ${metrics.heightPixels}"
-        )
+        addRow(root, "وضوح صفحه", "${metrics.widthPixels} × ${metrics.heightPixels}")
         addRow(root, "تراکم صفحه", "${metrics.densityDpi} DPI")
         addRow(root, "اندازه چگالی", String.format(Locale.US, "%.2f", metrics.density))
         addRow(root, "نسخه OpenGL ES", getGlVersion())
@@ -102,143 +155,168 @@ class MainActivity : Activity() {
         addRow(root, "شبکه موبایل", supported("android.hardware.telephony"))
 
         addSection(root, "بررسی سازگاری بازی‌ها")
-        addText(
-            root,
-            "نتایج بر اساس حداقل نیازمندی‌های منتشرشده است؛ " +
-            "سازگاری نهایی و سرعت اجرای بازی باید جداگانه بررسی شود."
-        )
+        addText(root, "نتایج بر اساس حداقل نیازمندی‌های ثبت‌شده است؛ سازگاری نهایی و سرعت اجرای بازی باید جداگانه بررسی شود.")
 
         addGameCategory(root, "تیراندازی و آنلاین", listOf(
             Game("PUBG Mobile", extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی"),
             Game("Free Fire", android = 4, ram = 1.0, storage = 1.5),
             Game("Call of Duty Mobile", android = 6, ram = 2.0),
-            Game("Standoff 2", ram = 2.0, storage = 2.0,
-                extra = "رم پیشنهادی ۴ گیگابایت یا بیشتر")
+            Game("Standoff 2", ram = 2.0, storage = 2.0, extra = "رم پیشنهادی ۴ گیگابایت یا بیشتر")
         ))
 
         addGameCategory(root, "فوتبال", listOf(
-            Game("eFootball", android = 7, ram = 2.0,
-                cores = 4, bit64 = true),
-            Game("EA SPORTS FC Mobile", android = 6, ram = 1.7,
-                cores = 4, extra = "مدل GPU و سرعت CPU هم باید بررسی شود"),
-            Game("Dream League Soccer",
-                extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی")
+            Game("eFootball", android = 7, ram = 2.0, cores = 4, bit64 = true),
+            Game("EA SPORTS FC Mobile", android = 6, ram = 1.7, cores = 4, extra = "مدل GPU و سرعت CPU هم باید بررسی شود"),
+            Game("Dream League Soccer", extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی")
         ))
 
         addGameCategory(root, "مسابقه‌ای و رانندگی", listOf(
-            Game("Asphalt Legends", android = 9,
-                extra = "سخت‌افزار گرافیکی هم باید بررسی شود"),
-            Game("CarX Street",
-                extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی"),
-            Game("Real Racing 3",
-                extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی")
+            Game("Asphalt Legends", android = 9, extra = "سخت‌افزار گرافیکی هم باید بررسی شود"),
+            Game("CarX Street", extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی"),
+            Game("Real Racing 3", extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی")
         ))
 
         addGameCategory(root, "ماجراجویی و جهان‌باز", listOf(
-            Game("Genshin Impact", android = 10, ram = 4.0,
-                storage = 40.0, bit64 = true,
-                extra = "GPU غیر PowerVR و چیپست مناسب نیز لازم است"),
-            Game("Minecraft", android = 9, ram = 1.1,
-                storage = 1.0, gl = 31),
+            Game("Genshin Impact", android = 10, ram = 4.0, storage = 40.0, bit64 = true, extra = "GPU غیر PowerVR و چیپست مناسب نیز لازم است"),
+            Game("Minecraft", android = 9, ram = 1.1, storage = 1.0, gl = 31),
             Game("Roblox", android = 8, gl = 30)
         ))
 
-        addSection(root, "علی آسان")
-        addText(root, "سریع و آسان | شناسایی و بررسی گوشی")
-
+        val footer = TextView(this).apply {
+            text = "توان‌سنج گوشی علی آسان  |  آموزش آسان تکنولوژی"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(0, dp(24), 0, dp(8))
+        }
+        root.addView(footer)
         scroll.addView(root)
         setContentView(scroll)
     }
 
-    private fun addTitle(root: LinearLayout, text: String) {
-        val view = TextView(this)
-        view.text = text
-        view.textSize = 25f
-        view.setTextColor(blue)
-        view.gravity = Gravity.CENTER
-        view.setPadding(0, 12, 0, 10)
-        root.addView(view)
-    }
-
     private fun addSection(root: LinearLayout, text: String) {
-        val view = TextView(this)
-        view.text = text
-        view.textSize = 20f
-        view.setTextColor(blue)
-        view.setPadding(0, 24, 0, 12)
-        root.addView(view)
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(0, dp(18), 0, dp(10))
+        }
+        val accent = android.view.View(this).apply {
+            background = rounded(green, 8)
+        }
+        wrap.addView(accent, LinearLayout.LayoutParams(dp(4), dp(23)).apply {
+            marginEnd = dp(9)
+        })
+        val label = TextView(this).apply {
+            this.text = text
+            textSize = 18f
+            setTextColor(navy)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+        }
+        wrap.addView(label)
+        root.addView(wrap)
     }
 
     private fun addText(root: LinearLayout, text: String) {
-        val view = TextView(this)
-        view.text = text
-        view.textSize = 15f
-        view.setTextColor(dark)
-        view.setPadding(4, 8, 4, 12)
+        val view = TextView(this).apply {
+            this.text = text
+            textSize = 13f
+            setTextColor(muted)
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(dp(4), dp(6), dp(4), dp(8))
+        }
         root.addView(view)
     }
 
-    private fun addRow(
-        root: LinearLayout,
-        label: String,
-        value: String
-    ) {
-        val card = LinearLayout(this)
-        card.orientation = LinearLayout.VERTICAL
-        card.setPadding(14, 10, 14, 10)
-        card.setBackgroundColor(Color.WHITE)
-
-        val heading = TextView(this)
-        heading.text = label
-        heading.textSize = 13f
-        heading.setTextColor(Color.GRAY)
-
-        val result = TextView(this)
-        result.text = value
-        result.textSize = 16f
-        result.setTextColor(dark)
-        result.setPadding(0, 4, 0, 0)
-
+    private fun addRow(root: LinearLayout, label: String, value: String) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            background = rounded(Color.WHITE, 16)
+            elevation = dp(1).toFloat()
+        }
+        val heading = TextView(this).apply {
+            text = label
+            textSize = 12f
+            setTextColor(muted)
+        }
+        val result = TextView(this).apply {
+            text = value
+            textSize = 15f
+            setTextColor(dark)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(4), 0, 0)
+        }
         card.addView(heading)
         card.addView(result)
-
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        params.bottomMargin = 8
-
-        root.addView(card, params)
+        root.addView(card, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(8) })
     }
 
-    private fun addGameCategory(
-        root: LinearLayout,
-        category: String,
-        games: List<Game>
-    ) {
+    private fun addGameCategory(root: LinearLayout, category: String, games: List<Game>) {
         addSection(root, category)
-
         for (game in games) {
             val metrics = buildGameMetrics(game)
             val assessment = assessGame(game, metrics)
-            addRow(
-                root,
-                game.name,
-                assessment.title + "\n" + assessment.detail +
-                    "\nاطمینان تحلیل: " + assessment.confidence + "٪"
-            )
-            addText(
-                root,
-                if (assessment.score == null) "امتیاز تطبیق: داده کافی نیست"
-                else "امتیاز تطبیق تخمینی: ${assessment.score} از ۱۰۰"
-            )
-            root.addView(
-                GamePowerChartView(this, metrics),
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    (150 * resources.displayMetrics.density).toInt()
-                ).apply { bottomMargin = (12 * resources.displayMetrics.density).toInt() }
-            )
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(15), dp(15), dp(15), dp(12))
+                background = rounded(Color.WHITE, 19)
+                elevation = dp(2).toFloat()
+            }
+            val name = TextView(this).apply {
+                text = game.name
+                textSize = 17f
+                setTextColor(navy)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
+            val status = TextView(this).apply {
+                text = assessment.title
+                textSize = 13f
+                setTextColor(blue)
+                setPadding(dp(10), dp(7), dp(10), dp(7))
+                background = rounded(Color.rgb(233, 241, 251), 12)
+            }
+            val detail = TextView(this).apply {
+                text = assessment.detail
+                textSize = 13f
+                setTextColor(dark)
+                setLineSpacing(dp(3).toFloat(), 1f)
+                setPadding(0, dp(9), 0, dp(6))
+            }
+            val confidence = TextView(this).apply {
+                text = "اطمینان تحلیل: ${assessment.confidence}٪"
+                textSize = 12f
+                setTextColor(muted)
+            }
+            val score = TextView(this).apply {
+                text = if (assessment.score == null) "امتیاز تطبیق: داده کافی نیست"
+                    else "امتیاز تطبیق تخمینی: ${assessment.score} از ۱۰۰"
+                textSize = 13f
+                setTextColor(if ((assessment.score ?: 0) >= 70) Color.rgb(25, 145, 91) else blue)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, dp(9), 0, dp(4))
+            }
+            card.addView(name)
+            card.addView(status, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(9) })
+            card.addView(detail)
+            card.addView(confidence)
+            card.addView(score)
+            val chart = GamePowerChartView(this, metrics).apply {
+                setPadding(dp(4), dp(5), dp(4), dp(2))
+                background = rounded(Color.rgb(247, 249, 252), 13)
+            }
+            card.addView(chart, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(142)
+            ).apply { topMargin = dp(10) })
+            root.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(12) })
         }
     }
 
