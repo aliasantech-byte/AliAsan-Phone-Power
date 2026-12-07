@@ -14,14 +14,20 @@ class GamePowerChartView(
 ) : View(context) {
 
     private val density = resources.displayMetrics.density
+    private fun dp(value: Float) = value * density
+
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF263445.toInt()
-        textSize = 10f * density
+        color = 0xFF243550.toInt()
+        textSize = dp(10f)
         textAlign = Paint.Align.CENTER
     }
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFE5EAF0.toInt()
+        color = 0xFFE4EAF2.toInt()
+    }
+    private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFD8E0EA.toInt()
+        strokeWidth = dp(1f)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -30,47 +36,46 @@ class GamePowerChartView(
 
         val count = metrics.size
         val slot = width.toFloat() / count
-        val barWidth = 13f * density
-        val top = 12f * density
-        val chartHeight = 82f * density
-        val labelY = height - 8f * density
+        val barWidth = dp(15f)
+        val top = dp(24f)
+        val chartHeight = dp(70f)
+        val labelY = height - dp(8f)
+
+        canvas.drawLine(dp(8f), top + chartHeight, width - dp(8f),
+            top + chartHeight, guidePaint)
 
         metrics.forEachIndexed { index, metric ->
             val centerX = slot * (index + 0.5f)
             val rect = RectF(
-                centerX - barWidth / 2f,
-                top,
-                centerX + barWidth / 2f,
-                top + chartHeight
+                centerX - barWidth / 2f, top,
+                centerX + barWidth / 2f, top + chartHeight
             )
-            canvas.drawRoundRect(rect, 5f * density, 5f * density, trackPaint)
+            canvas.drawRoundRect(rect, dp(7f), dp(7f), trackPaint)
 
             val score = metric.score
             if (score == null) {
-                textPaint.color = 0xFF778397.toInt()
-                canvas.drawText("—", centerX, top + chartHeight / 2f, textPaint)
+                textPaint.color = 0xFF8995A7.toInt()
+                canvas.drawText("—", centerX, top + chartHeight / 2f + dp(4f), textPaint)
             } else {
                 barPaint.color = when {
-                    score >= 80 -> 0xFF20A66A.toInt()
+                    score >= 80 -> 0xFF25C878.toInt()
                     score >= 50 -> 0xFFF0A43A.toInt()
-                    else -> 0xFFD9534F.toInt()
+                    else -> 0xFFE05B58.toInt()
                 }
                 val filledHeight = chartHeight * score.coerceIn(0, 100) / 100f
                 val filled = RectF(
-                    rect.left,
-                    rect.bottom - filledHeight,
-                    rect.right,
-                    rect.bottom
+                    rect.left, rect.bottom - filledHeight,
+                    rect.right, rect.bottom
                 )
-                canvas.drawRoundRect(filled, 5f * density, 5f * density, barPaint)
-                textPaint.color = 0xFF263445.toInt()
-                canvas.drawText(score.toString(), centerX, top - 1f * density, textPaint)
+                canvas.drawRoundRect(filled, dp(7f), dp(7f), barPaint)
+                textPaint.color = 0xFF243550.toInt()
+                textPaint.textSize = dp(10f)
+                canvas.drawText(score.toString(), centerX, top - dp(7f), textPaint)
             }
 
-            textPaint.color = 0xFF263445.toInt()
-            textPaint.textSize = 9f * density
+            textPaint.color = 0xFF43536B.toInt()
+            textPaint.textSize = dp(9f)
             canvas.drawText(metric.label, centerX, labelY, textPaint)
-            textPaint.textSize = 10f * density
         }
     }
 }
