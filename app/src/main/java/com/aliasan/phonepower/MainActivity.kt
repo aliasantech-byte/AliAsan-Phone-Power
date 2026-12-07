@@ -87,9 +87,11 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 21) elevation = dp(3).toFloat()
         }
         val brand = TextView(this).apply {
-            text = "علی آسان  •  ابزارهای هوشمند"
-            textSize = 12f
+            text = "علی آسان\nابزارهای آسان موبایل"
+            textSize = 16f
             setTextColor(Color.rgb(174, 197, 226))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setLineSpacing(dp(3).toFloat(), 1f)
         }
         val title = TextView(this).apply {
             text = "توان‌سنج گوشی"
