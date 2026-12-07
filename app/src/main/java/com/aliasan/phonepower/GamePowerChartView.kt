@@ -6,6 +6,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
 
+data class PowerMetric(val name: String, val score: Int?)
+
 class GamePowerChartView(
     context: Context,
     private val score: Int?
