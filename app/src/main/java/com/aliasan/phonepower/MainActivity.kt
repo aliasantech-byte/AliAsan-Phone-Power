@@ -17,7 +17,6 @@ import android.os.StatFs
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -61,10 +60,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = navy
-        window.navigationBarColor = navy
-        if (Build.VERSION.SDK_INT >= 23) {
-            window.decorView.systemUiVisibility = 0
+        if (Build.VERSION.SDK_INT >= 21) {
+            window.statusBarColor = navy
+            window.navigationBarColor = navy
         }
 
         val scroll = ScrollView(this).apply {
@@ -75,7 +73,6 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(16), dp(16), dp(16), dp(24))
         }
 
@@ -83,7 +80,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(22), dp(20), dp(22))
             background = rounded(navy, 24)
-            elevation = dp(3).toFloat()
+            if (Build.VERSION.SDK_INT >= 21) elevation = dp(3).toFloat()
         }
         val brand = TextView(this).apply {
             text = "علی آسان  •  ابزارهای هوشمند"
@@ -235,7 +232,7 @@ class MainActivity : Activity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(15), dp(12), dp(15), dp(12))
             background = rounded(Color.WHITE, 16)
-            elevation = dp(1).toFloat()
+            if (Build.VERSION.SDK_INT >= 21) elevation = dp(1).toFloat()
         }
         val heading = TextView(this).apply {
             text = label
@@ -266,7 +263,7 @@ class MainActivity : Activity() {
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 setPadding(dp(15), dp(15), dp(15), dp(12))
                 background = rounded(Color.WHITE, 19)
-                elevation = dp(2).toFloat()
+                if (Build.VERSION.SDK_INT >= 21) elevation = dp(2).toFloat()
             }
             val name = TextView(this).apply {
                 text = game.name
