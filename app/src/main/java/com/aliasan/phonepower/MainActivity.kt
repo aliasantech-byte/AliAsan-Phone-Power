@@ -2,8 +2,10 @@
 package com.aliasan.phonepower
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.ActivityManager
 import android.content.Intent
+import android.net.Uri
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.hardware.Sensor
@@ -21,6 +23,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import java.io.File
 import java.util.Locale
 
@@ -191,6 +194,30 @@ class MainActivity : Activity() {
         root.addView(footer)
         scroll.addView(root)
         setContentView(scroll)
+        showChannelMembershipDialog()
+    }
+
+    private fun showChannelMembershipDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("همراه علی آسان باشید")
+            .setMessage(
+                "برای اطلاع از نسخه‌های بعدی، قابلیت‌های جدید و آموزش‌های کاربردی، " +
+                    "در کانال رسمی علی آسان عضو شوید."
+            )
+            .setCancelable(false)
+            .setPositiveButton("عضویت در کانال ایتا") { _, _ ->
+                try {
+                    val channelUri = Uri.parse("https://eitaa.com/AliAsanTech")
+                    startActivity(Intent(Intent.ACTION_VIEW, channelUri))
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this,
+                        "باز کردن کانال امکان‌پذیر نیست. لطفاً ایتا را بررسی کنید.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .show()
     }
 
     private fun addSection(root: LinearLayout, text: String) {
