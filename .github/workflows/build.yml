@@ -42,7 +42,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: AliAsan-Phone-Power-v1.6-Release
+          name: AliAsan-Phone-Power-v1.7-Release
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
