@@ -365,7 +365,7 @@ class MainActivity : Activity() {
                 setPadding(0, dp(7), 0, dp(8))
             }
             val confidence = TextView(this).apply {
-                text = "اطمینان تحلیل: ${assessment.confidence}٪"
+                text = "تکمیل داده‌های چهار شاخص: ${assessment.confidence}٪"
                 textSize = 12f
                 setTextColor(muted)
             }
