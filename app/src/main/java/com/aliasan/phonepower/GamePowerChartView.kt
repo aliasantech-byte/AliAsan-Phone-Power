@@ -110,6 +110,14 @@ class GamePowerChartView(
                 canvas.drawText("—", dp(10f), y + dp(4f), valuePaint)
             }
         }
+
+        captionPaint.textSize = dp(8f)
+        canvas.drawText(
+            "CPU بر پایه تعداد هسته‌ها • گرافیک بر پایه OpenGL",
+            width / 2f,
+            height - dp(5f),
+            captionPaint
+        )
     }
 
     private fun scoreColor(value: Int): Int = when {
