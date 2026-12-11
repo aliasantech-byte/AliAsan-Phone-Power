@@ -370,8 +370,8 @@ class MainActivity : Activity() {
                 setTextColor(muted)
             }
             val score = TextView(this).apply {
-                text = if (assessment.score == null) "امتیاز تطبیق: داده کافی نیست"
-                    else "امتیاز تطبیق تخمینی: ${assessment.score} از ۱۰۰"
+                text = if (assessment.score == null) "میانگین توان اجرا: داده کافی نیست"
+                    else "میانگین تخمینی توان اجرا: ${assessment.score} از ۱۰۰"
                 textSize = 17f
                 setTextColor(if ((assessment.score ?: 0) >= 70) Color.rgb(25, 145, 91) else blue)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
