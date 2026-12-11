@@ -20,6 +20,8 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.graphics.Typeface
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -195,8 +197,25 @@ class MainActivity : Activity() {
         }
         root.addView(footer)
         scroll.addView(root)
+        applyPersianFont(root)
         setContentView(scroll)
         showChannelMembershipDialog()
+    }
+
+    private val persianTypeface: Typeface by lazy {
+        Typeface.createFromAsset(assets, "Vazirmatn-Regular.ttf")
+    }
+
+    private fun applyPersianFont(view: View) {
+        if (view is TextView) {
+            val style = view.typeface?.style ?: Typeface.NORMAL
+            view.typeface = Typeface.create(persianTypeface, style)
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                applyPersianFont(view.getChildAt(index))
+            }
+        }
     }
 
     private fun showChannelMembershipDialog() {
@@ -364,16 +383,25 @@ class MainActivity : Activity() {
             card.addView(status, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ))
-            card.addView(requirementCaption)
-            card.addView(detail)
+            val requirementBox = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(13), dp(10), dp(13), dp(10))
+                background = rounded(Color.rgb(237, 244, 253), 15)
+            }
+            requirementBox.addView(requirementCaption)
+            requirementBox.addView(detail)
+            card.addView(requirementBox, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) })
             card.addView(confidence)
             card.addView(score)
-            val chart = GamePowerChartView(this, assessment.score).apply {
+            val chart = GamePowerChartView(this, metrics).apply {
                 setPadding(dp(4), dp(5), dp(4), dp(2))
                 background = rounded(Color.rgb(247, 249, 252), 13)
             }
             card.addView(chart, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(170)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(226)
             ).apply { topMargin = dp(10) })
             root.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -383,28 +411,26 @@ class MainActivity : Activity() {
 
     private fun buildGameMetrics(game: Game): List<PowerMetric> {
         val ram = getRamGb()
-        val storage = getFreeStorageGb()
-        val cores = Runtime.getRuntime().availableProcessors()
+        val cpuCores = Runtime.getRuntime().availableProcessors().toDouble()
         val gl = getGlNumber()?.let { glVersionValue(it) }
-        val metrics = mutableListOf<PowerMetric>()
 
         fun ratio(actual: Double?, required: Double?): Int? {
             if (actual == null || required == null || required <= 0.0) return null
             return (actual / required * 100.0).toInt().coerceIn(0, 100)
         }
 
-        metrics += PowerMetric("RAM", ratio(ram, game.ram))
-        metrics += PowerMetric("حافظه", ratio(storage, game.storage))
-        metrics += PowerMetric("هسته", ratio(cores.toDouble(), game.cores?.toDouble()))
-        metrics += PowerMetric("اندروید", game.android?.let {
-            (Build.VERSION.SDK_INT.toDouble() / it * 100.0).toInt().coerceIn(0, 100)
-        })
-        metrics += PowerMetric("OpenGL", ratio(gl, game.gl?.let { it / 10.0 }))
-        metrics += PowerMetric("۶۴ بیت", if (game.bit64) {
-            if (is64Bit()) 100 else 0
-        } else null)
-        metrics += PowerMetric("GPU", null)
-        return metrics
+        // Use a disclosed reference level when a game's minimum is not recorded.
+        val ramTarget = game.ram ?: 4.0
+        val cpuTarget = game.cores?.toDouble() ?: 4.0
+        val gpuTarget = game.gl?.let { it / 10.0 } ?: 3.0
+        val architectureScore = if (game.bit64 && !is64Bit()) 0 else 100
+
+        return listOf(
+            PowerMetric("RAM", ratio(ram, ramTarget)),
+            PowerMetric("CPU", ratio(cpuCores, cpuTarget)),
+            PowerMetric("گرافیک", ratio(gl, gpuTarget)),
+            PowerMetric("معماری", architectureScore)
+        )
     }
 
     private fun assessGame(
@@ -444,13 +470,8 @@ class MainActivity : Activity() {
         }
 
         val knownMetrics = metrics.mapNotNull { it.score }
-        val score = if (knownMetrics.isEmpty()) null else knownMetrics.average().toInt()
-        val requiredCount = listOf(
-            game.android, game.ram, game.storage, game.gl, game.cores,
-            if (game.bit64) 1 else null
-        ).count { it != null }
-        val confidence = if (requiredCount == 0) 0
-            else (knownMetrics.size * 100 / requiredCount).coerceIn(0, 100)
+        val score = if (knownMetrics.size == 4) knownMetrics.average().toInt() else null
+        val confidence = (knownMetrics.size * 100 / 4).coerceIn(0, 100)
 
         val title = when {
             failures.isNotEmpty() -> "احتمال ناسازگاری"
@@ -464,15 +485,15 @@ class MainActivity : Activity() {
         val detail = when {
             failures.isNotEmpty() -> failures.joinToString("؛ ")
             score == null || knownMetrics.size < 2 ->
-                "نیازمندی‌های معتبر بازی هنوز کامل ثبت نشده‌اند."
+                "برای محاسبه میانگین چهار شاخص، بخشی از اطلاعات سخت‌افزار در دسترس نیست."
             game.extra.isNotBlank() ->
-                game.extra + "؛ مدل GPU و عملکرد واقعی هنوز تأیید نشده است."
+                game.extra + "؛ امتیاز گرافیک بر پایه OpenGL است و مدل GPU یا عملکرد واقعی CPU/GPU بنچمارک نشده است."
             score >= 85 ->
-                "نیازمندی‌های ثبت‌شده با مشخصات گوشی هم‌خوانی خوبی دارند؛ اجرای روان تضمین نمی‌شود."
+                "میانگین چهار شاخص سخت‌افزاری مناسب است؛ این عدد بنچمارک FPS یا تضمین اجرای روان نیست."
             score >= 60 ->
-                "ممکن است لازم باشد کیفیت گرافیکی و جزئیات بازی را کاهش دهید."
+                "این میانگین تخمینی است؛ ممکن است برای اجرای بهتر، تنظیمات گرافیکی پایین‌تر لازم باشد."
             else ->
-                "بخشی از مشخصات ثبت‌شده با نیاز بازی فاصله دارد."
+                "یک یا چند شاخص سخت‌افزاری با سطح مرجع بازی فاصله دارد."
         }
 
         return GameAssessment(title, detail, score, confidence)
