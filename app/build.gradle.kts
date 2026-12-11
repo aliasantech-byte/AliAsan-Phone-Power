@@ -3,6 +3,23 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val preparePersianFont by tasks.registering {
+    val fontData = layout.projectDirectory.file("fontdata/Vazirmatn-Regular.ttf.b64")
+    val fontAsset = layout.projectDirectory.file("src/main/assets/Vazirmatn-Regular.ttf")
+    inputs.file(fontData)
+    outputs.file(fontAsset)
+    doLast {
+        val encoded = fontData.asFile.readText().filterNot { it.isWhitespace() }
+        val decoded = java.util.Base64.getDecoder().decode(encoded)
+        fontAsset.asFile.parentFile.mkdirs()
+        fontAsset.asFile.writeBytes(decoded)
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(preparePersianFont)
+}
+
 android {
     namespace = "com.aliasan.phonepower"
     compileSdk = 35
@@ -12,8 +29,8 @@ android {
         minSdk = 14
         targetSdk = 35
 
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
     }
 
     signingConfigs {
