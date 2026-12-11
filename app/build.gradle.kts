@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -10,7 +12,7 @@ val preparePersianFont by tasks.registering {
     outputs.file(fontAsset)
     doLast {
         val encoded = fontData.asFile.readText().filterNot { it.isWhitespace() }
-        val decoded = java.util.Base64.getDecoder().decode(encoded)
+        val decoded = Base64.getDecoder().decode(encoded)
         fontAsset.asFile.parentFile.mkdirs()
         fontAsset.asFile.writeBytes(decoded)
     }
