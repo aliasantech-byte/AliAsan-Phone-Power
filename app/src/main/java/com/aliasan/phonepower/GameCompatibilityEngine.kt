@@ -32,17 +32,6 @@ data class GameCompatibilityResult(
 object GameCompatibilityEngine {
     val verifiedGames = listOf(
         GameRequirement(
-            name = "Free Fire",
-            minimumAndroid = 19,
-            minimumRamGb = 1.0,
-            minimumStorageGb = 1.5,
-            minimumCpuCores = 2,
-            minimumCpuClockGhz = 1.2,
-            sourceName = "Garena Support",
-            sourceUrl = "https://support-freefiresg.garena.com/bd/articles/bd_what_are_the_minimum_requirements_to_play_free_fire",
-            verifiedOn = "2026-10"
-        ),
-        GameRequirement(
             name = "eFootball",
             minimumAndroid = 24,
             minimumRamGb = 2.0,
@@ -52,18 +41,6 @@ object GameCompatibilityEngine {
             sourceName = "Konami Official",
             sourceUrl = "https://www.konami.com/efootball/en-us/",
             verifiedOn = "2026-12"
-        ),
-        GameRequirement(
-            name = "Genshin Impact",
-            minimumAndroid = 29,
-            minimumRamGb = 4.0,
-            minimumStorageGb = 40.0,
-            requires64BitArm = true,
-            minimumSocNote = "حداقل رسمی: Snapdragon 660 یا Helio G88 و بالاتر؛ مقایسه دقیق مدل چیپست هنوز انجام نشده است.",
-            excludesPowerVr = true,
-            sourceName = "HoYoverse Support",
-            sourceUrl = "https://support.hoyoverse.com/hc/en-us/articles/52089402685593-What-are-the-system-requirements-to-play-Genshin-Impact",
-            verifiedOn = "2026-11"
         ),
         GameRequirement(
             name = "EA SPORTS FC Mobile",
