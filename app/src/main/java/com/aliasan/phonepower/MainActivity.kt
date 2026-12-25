@@ -388,7 +388,7 @@ class MainActivity : Activity() {
                         )
 
                         runOnUiThread {
-                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            if (isFinishing) return@runOnUiThread
 
                             val isFailure = result.reasons.isNotEmpty()
                             val isComplete = result.unknowns.isEmpty() && !isFailure
@@ -429,7 +429,7 @@ class MainActivity : Activity() {
                         }
                     } catch (_: Exception) {
                         runOnUiThread {
-                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            if (isFinishing) return@runOnUiThread
                             progress.visibility = View.GONE
                             status.text = "بررسی کامل نشد؛ دوباره تلاش کنید."
                             status.setTextColor(Color.rgb(180, 48, 48))
