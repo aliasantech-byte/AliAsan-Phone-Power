@@ -167,11 +167,12 @@ class MainActivity : Activity() {
         addRow(root, "شبکه موبایل", supported("android.hardware.telephony"))
 
         addSection(root, "بررسی سازگاری بازی‌ها")
-        addText(root, "در این نسخه فقط اطلاعاتی نمایش داده می‌شود که از منبع معتبر قابل تأیید باشد. تا زمان ثبت حداقل نیازمندی رسمی و نسخه دقیق هر بازی، نتیجه قطعی یا امتیاز ساختگی ارائه نمی‌شود.")
-        addUnverifiedGameCategory(root, "تیراندازی و آنلاین", listOf("PUBG Mobile", "Free Fire", "Call of Duty Mobile", "Standoff 2"))
-        addUnverifiedGameCategory(root, "فوتبال", listOf("eFootball", "EA SPORTS FC Mobile", "Dream League Soccer"))
-        addUnverifiedGameCategory(root, "مسابقه‌ای و رانندگی", listOf("Asphalt Legends", "CarX Street", "Real Racing 3"))
-        addUnverifiedGameCategory(root, "ماجراجویی و جهان‌باز", listOf("Genshin Impact", "Minecraft", "Roblox"))
+        addText(root, "این بررسی فقط حداقل‌های منتشرشده توسط سازنده را با اطلاعات قابل خواندن گوشی مقایسه می‌کند. عبور از حداقل‌ها تضمین اجرای روان نیست؛ هرجا اطلاعاتی مثل فرکانس CPU یا مدل دقیق چیپست قابل تأیید نباشد، نتیجه قطعی اعلام نمی‌شود.")
+        addVerifiedGameCategory(root, hardware)
+        addUnverifiedGameCategory(root, "بازی‌های در انتظار اطلاعات رسمی و قابل بررسی", listOf(
+            "PUBG Mobile", "Call of Duty Mobile", "Standoff 2", "Dream League Soccer",
+            "Asphalt Legends", "CarX Street", "Real Racing 3", "Minecraft", "Roblox"
+        ))
 
         val footer = TextView(this).apply {
             text = "توان‌سنج گوشی علی آسان  |  آموزش آسان تکنولوژی"
@@ -287,6 +288,96 @@ class MainActivity : Activity() {
         ).apply { bottomMargin = dp(8) })
     }
 
+    private fun addVerifiedGameCategory(root: LinearLayout, hardware: HardwareSnapshot) {
+        addSection(root, "بازی‌های دارای اطلاعات رسمی")
+        val abis = if (Build.VERSION.SDK_INT >= 21) Build.SUPPORTED_ABIS.toList()
+            else listOf(Build.CPU_ABI)
+
+        for (requirement in GameCompatibilityEngine.verifiedGames) {
+            val result = GameCompatibilityEngine.assess(
+                requirement = requirement,
+                hardware = hardware,
+                freeStorageGb = getFreeStorageGb(),
+                cpuCores = Runtime.getRuntime().availableProcessors(),
+                supportedAbis = abis
+            )
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(15), dp(14), dp(15), dp(14))
+                background = rounded(Color.WHITE, 18)
+                if (Build.VERSION.SDK_INT >= 21) elevation = dp(1).toFloat()
+            }
+            val name = TextView(this).apply {
+                text = requirement.name
+                textSize = 17f
+                setTextColor(navy)
+                setTypeface(typeface, Typeface.BOLD)
+            }
+            val isFailure = result.reasons.isNotEmpty()
+            val isComplete = result.unknowns.isEmpty() && !isFailure
+            val statusColor = when {
+                isFailure -> Color.rgb(180, 48, 48)
+                isComplete -> Color.rgb(20, 135, 83)
+                else -> blue
+            }
+            val statusBg = when {
+                isFailure -> Color.rgb(255, 237, 237)
+                isComplete -> Color.rgb(229, 248, 238)
+                else -> Color.rgb(232, 241, 253)
+            }
+            val status = TextView(this).apply {
+                text = result.status
+                textSize = 15f
+                setTextColor(statusColor)
+                setTypeface(typeface, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(12), dp(10), dp(12))
+                background = rounded(statusBg, 13)
+            }
+            val detail = TextView(this).apply {
+                val parts = mutableListOf<String>()
+                if (result.passedChecks.isNotEmpty()) {
+                    parts += "موارد تأییدشده: " + result.passedChecks.joinToString("، ")
+                }
+                if (result.reasons.isNotEmpty()) {
+                    parts += "موارد تأمین‌نشده: " + result.reasons.joinToString("؛ ")
+                }
+                if (result.unknowns.isNotEmpty()) {
+                    parts += "نیازمند بررسی بیشتر: " + result.unknowns.joinToString("؛ ")
+                }
+                text = parts.joinToString("\n\n").ifBlank { "داده‌ای برای نمایش وجود ندارد." }
+                textSize = 13f
+                setTextColor(dark)
+                setLineSpacing(dp(3).toFloat(), 1f)
+                setPadding(0, dp(10), 0, dp(8))
+            }
+            val source = TextView(this).apply {
+                text = "منبع: ${result.sourceName} | بررسی: ${result.verifiedOn}\nبرای مشاهده منبع رسمی لمس کنید"
+                textSize = 12f
+                setTextColor(blue)
+                setPadding(0, dp(7), 0, 0)
+                isClickable = true
+                setOnClickListener {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(result.sourceUrl)))
+                    } catch (_: Exception) {
+                        Toast.makeText(this@MainActivity, "باز کردن منبع ممکن نیست", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            card.addView(name)
+            card.addView(status, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(9) })
+            card.addView(detail)
+            card.addView(source)
+            root.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) })
+        }
+    }
+
     private fun addUnverifiedGameCategory(
         root: LinearLayout,
         category: String,
@@ -308,14 +399,14 @@ class MainActivity : Activity() {
                 setTypeface(typeface, Typeface.BOLD)
             }
             val status = TextView(this).apply {
-                text = "اطلاعات کافی برای تشخیص وجود ندارد"
+                text = "اطلاعات رسمی کافی برای تشخیص وجود ندارد"
                 textSize = 14f
                 setTextColor(blue)
                 setTypeface(typeface, Typeface.BOLD)
                 setPadding(0, dp(8), 0, dp(4))
             }
             val note = TextView(this).apply {
-                text = "نیازمندی رسمی نسخه فعلی این بازی هنوز در پایگاه داده تأیید نشده است. این پیام به معنی ناسازگاری یا سازگاری گوشی نیست."
+                text = "تا زمان تأیید نیازمندی نسخه فعلی بازی، برنامه درباره سازگاری این گوشی حدس نمی‌زند."
                 textSize = 12f
                 setTextColor(muted)
                 setLineSpacing(dp(3).toFloat(), 1f)
