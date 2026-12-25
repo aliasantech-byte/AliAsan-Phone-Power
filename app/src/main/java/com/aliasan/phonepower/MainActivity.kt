@@ -169,9 +169,8 @@ class MainActivity : Activity() {
         addSection(root, "بررسی سازگاری بازی‌ها")
         addText(root, "این بررسی فقط حداقل‌های منتشرشده توسط سازنده را با اطلاعات قابل خواندن گوشی مقایسه می‌کند. عبور از حداقل‌ها تضمین اجرای روان نیست؛ هرجا اطلاعاتی مثل فرکانس CPU یا مدل دقیق چیپست قابل تأیید نباشد، نتیجه قطعی اعلام نمی‌شود.")
         addVerifiedGameCategory(root, hardware)
-        addUnverifiedGameCategory(root, "بازی‌های در انتظار اطلاعات رسمی و قابل بررسی", listOf(
-            "PUBG Mobile", "Call of Duty Mobile", "Standoff 2", "Dream League Soccer",
-            "Asphalt Legends", "CarX Street", "Real Racing 3", "Minecraft", "Roblox"
+        addUnverifiedGameCategory(root, "بازی‌های ورزشی و مسابقه‌ای در انتظار اطلاعات رسمی", listOf(
+            "Dream League Soccer", "Asphalt Legends", "CarX Street", "Real Racing 3"
         ))
 
         val footer = TextView(this).apply {
