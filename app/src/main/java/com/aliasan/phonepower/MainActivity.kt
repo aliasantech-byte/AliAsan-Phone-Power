@@ -168,7 +168,7 @@ class MainActivity : Activity() {
 
         addSection(root, "بررسی سازگاری بازی‌ها")
         addText(root, "این بررسی فقط حداقل‌های منتشرشده توسط سازنده را با اطلاعات قابل خواندن گوشی مقایسه می‌کند. عبور از حداقل‌ها تضمین اجرای روان نیست؛ هرجا اطلاعاتی مثل فرکانس CPU یا مدل دقیق چیپست قابل تأیید نباشد، نتیجه قطعی اعلام نمی‌شود.")
-        addVerifiedGameCategory(root, hardware)
+        addVerifiedGameCategory(root)
         addUnverifiedGameCategory(root, "بازی‌های ورزشی و مسابقه‌ای در انتظار اطلاعات رسمی", listOf(
             "Dream League Soccer", "Asphalt Legends", "CarX Street", "Real Racing 3"
         ))
@@ -287,19 +287,10 @@ class MainActivity : Activity() {
         ).apply { bottomMargin = dp(8) })
     }
 
-    private fun addVerifiedGameCategory(root: LinearLayout, hardware: HardwareSnapshot) {
+    private fun addVerifiedGameCategory(root: LinearLayout) {
         addSection(root, "بازی‌های دارای اطلاعات رسمی")
-        val abis = if (Build.VERSION.SDK_INT >= 21) Build.SUPPORTED_ABIS.toList()
-            else listOf(Build.CPU_ABI)
 
         for (requirement in GameCompatibilityEngine.verifiedGames) {
-            val result = GameCompatibilityEngine.assess(
-                requirement = requirement,
-                hardware = hardware,
-                freeStorageGb = getFreeStorageGb(),
-                cpuCores = Runtime.getRuntime().availableProcessors(),
-                supportedAbis = abis
-            )
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -307,70 +298,162 @@ class MainActivity : Activity() {
                 background = rounded(Color.WHITE, 18)
                 if (Build.VERSION.SDK_INT >= 21) elevation = dp(1).toFloat()
             }
+
             val name = TextView(this).apply {
                 text = requirement.name
                 textSize = 17f
                 setTextColor(navy)
                 setTypeface(typeface, Typeface.BOLD)
             }
-            val isFailure = result.reasons.isNotEmpty()
-            val isComplete = result.unknowns.isEmpty() && !isFailure
-            val statusColor = when {
-                isFailure -> Color.rgb(180, 48, 48)
-                isComplete -> Color.rgb(20, 135, 83)
-                else -> blue
-            }
-            val statusBg = when {
-                isFailure -> Color.rgb(255, 237, 237)
-                isComplete -> Color.rgb(229, 248, 238)
-                else -> Color.rgb(232, 241, 253)
-            }
+
             val status = TextView(this).apply {
-                text = result.status
-                textSize = 15f
-                setTextColor(statusColor)
+                text = "برای شروع، دکمه تست بازی را بزنید."
+                textSize = 14f
+                setTextColor(blue)
                 setTypeface(typeface, Typeface.BOLD)
                 gravity = Gravity.CENTER
                 setPadding(dp(10), dp(12), dp(10), dp(12))
-                background = rounded(statusBg, 13)
+                background = rounded(Color.rgb(232, 241, 253), 13)
             }
+
+            val progress = android.widget.ProgressBar(this).apply {
+                isIndeterminate = true
+                visibility = View.GONE
+            }
+
             val detail = TextView(this).apply {
-                val parts = mutableListOf<String>()
-                if (result.passedChecks.isNotEmpty()) {
-                    parts += "موارد تأییدشده: " + result.passedChecks.joinToString("، ")
-                }
-                if (result.reasons.isNotEmpty()) {
-                    parts += "موارد تأمین‌نشده: " + result.reasons.joinToString("؛ ")
-                }
-                if (result.unknowns.isNotEmpty()) {
-                    parts += "نیازمند بررسی بیشتر: " + result.unknowns.joinToString("؛ ")
-                }
-                text = parts.joinToString("\n\n").ifBlank { "داده‌ای برای نمایش وجود ندارد." }
+                text = ""
                 textSize = 13f
                 setTextColor(dark)
                 setLineSpacing(dp(3).toFloat(), 1f)
                 setPadding(0, dp(10), 0, dp(8))
+                visibility = View.GONE
             }
+
             val source = TextView(this).apply {
-                text = "منبع: ${result.sourceName} | بررسی: ${result.verifiedOn}\nبرای مشاهده منبع رسمی لمس کنید"
+                text = "منبع رسمی: ${requirement.sourceName} | بررسی: ${requirement.verifiedOn}\nبرای مشاهده منبع رسمی لمس کنید"
                 textSize = 12f
                 setTextColor(blue)
                 setPadding(0, dp(7), 0, 0)
+                visibility = View.GONE
                 isClickable = true
                 setOnClickListener {
                     try {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(result.sourceUrl)))
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(requirement.sourceUrl)))
                     } catch (_: Exception) {
                         Toast.makeText(this@MainActivity, "باز کردن منبع ممکن نیست", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
+
+            val testButton = TextView(this).apply {
+                text = "🎮  تست بازی"
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                setTypeface(typeface, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(13), dp(12), dp(13))
+                background = rounded(navy, 14)
+                isClickable = true
+                isFocusable = true
+            }
+
+            testButton.setOnClickListener {
+                if (!testButton.isEnabled) return@setOnClickListener
+
+                testButton.isEnabled = false
+                testButton.alpha = 0.65f
+                testButton.text = "در حال بررسی..."
+                status.text = "در حال دریافت اطلاعات بازی و خواندن مشخصات گوشی..."
+                status.setTextColor(blue)
+                status.background = rounded(Color.rgb(232, 241, 253), 13)
+                progress.visibility = View.VISIBLE
+                detail.visibility = View.GONE
+                source.visibility = View.GONE
+
+                Thread {
+                    try {
+                        val freshHardware = HardwareScanner.scan(this@MainActivity)
+                        val abis = if (Build.VERSION.SDK_INT >= 21) {
+                            Build.SUPPORTED_ABIS.toList()
+                        } else {
+                            listOf(Build.CPU_ABI)
+                        }
+                        val result = GameCompatibilityEngine.assess(
+                            requirement = requirement,
+                            hardware = freshHardware,
+                            freeStorageGb = getFreeStorageGb(),
+                            cpuCores = Runtime.getRuntime().availableProcessors(),
+                            supportedAbis = abis
+                        )
+
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+
+                            val isFailure = result.reasons.isNotEmpty()
+                            val isComplete = result.unknowns.isEmpty() && !isFailure
+                            val statusColor = when {
+                                isFailure -> Color.rgb(180, 48, 48)
+                                isComplete -> Color.rgb(20, 135, 83)
+                                else -> blue
+                            }
+                            val statusBg = when {
+                                isFailure -> Color.rgb(255, 237, 237)
+                                isComplete -> Color.rgb(229, 248, 238)
+                                else -> Color.rgb(232, 241, 253)
+                            }
+
+                            status.text = result.status
+                            status.setTextColor(statusColor)
+                            status.background = rounded(statusBg, 13)
+
+                            val parts = mutableListOf<String>()
+                            if (result.passedChecks.isNotEmpty()) {
+                                parts += "موارد تأییدشده: " + result.passedChecks.joinToString("، ")
+                            }
+                            if (result.reasons.isNotEmpty()) {
+                                parts += "موارد تأمین‌نشده: " + result.reasons.joinToString("؛ ")
+                            }
+                            if (result.unknowns.isNotEmpty()) {
+                                parts += "نیازمند بررسی بیشتر: " + result.unknowns.joinToString("؛ ")
+                            }
+                            detail.text = parts.joinToString("\n\n")
+                                .ifBlank { "داده‌ای برای نمایش وجود ندارد." }
+
+                            progress.visibility = View.GONE
+                            detail.visibility = View.VISIBLE
+                            source.visibility = View.VISIBLE
+                            testButton.text = "↻  آزمایش دوباره"
+                            testButton.isEnabled = true
+                            testButton.alpha = 1f
+                        }
+                    } catch (_: Exception) {
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            progress.visibility = View.GONE
+                            status.text = "بررسی کامل نشد؛ دوباره تلاش کنید."
+                            status.setTextColor(Color.rgb(180, 48, 48))
+                            status.background = rounded(Color.rgb(255, 237, 237), 13)
+                            testButton.text = "تلاش دوباره"
+                            testButton.isEnabled = true
+                            testButton.alpha = 1f
+                        }
+                    }
+                }.start()
+            }
+
             card.addView(name)
             card.addView(status, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(9) })
+            card.addView(progress, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(32)
+            ).apply { topMargin = dp(8) })
             card.addView(detail)
             card.addView(source)
+            card.addView(testButton, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) })
             root.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(10) })
