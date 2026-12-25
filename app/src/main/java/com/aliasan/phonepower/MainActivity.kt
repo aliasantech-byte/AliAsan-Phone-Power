@@ -66,6 +66,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val hardware = HardwareScanner.scan(this)
         if (Build.VERSION.SDK_INT >= 21) {
             window.statusBarColor = navy
             window.navigationBarColor = navy
@@ -137,10 +138,13 @@ class MainActivity : Activity() {
         addRow(root, "نسخه بیلد", Build.DISPLAY)
 
         addSection(root, "پردازنده و حافظه")
+        addRow(root, "مدل چیپست / SoC", hardware.socModel.ifBlank { "از API سیستم قابل دریافت نیست" })
+        addRow(root, "سازنده چیپست", hardware.socManufacturer.ifBlank { "از API سیستم قابل دریافت نیست" })
         addRow(root, "تعداد هسته‌های قابل استفاده", Runtime.getRuntime().availableProcessors().toString())
         addRow(root, "معماری پردازنده", getAbi())
         addRow(root, "پشتیبانی ۶۴ بیتی", if (is64Bit()) "بله" else "خیر یا نامشخص")
-        addRow(root, "حافظه RAM کل", formatGb(getRamGb()))
+        addRow(root, "حافظه RAM کل", formatGb(hardware.totalRamGb))
+        addRow(root, "RAM در دسترس هنگام اسکن", formatGb(hardware.availableRamGb))
         addRow(root, "فضای ذخیره‌سازی آزاد", formatGb(getFreeStorageGb()))
 
         addSection(root, "صفحه‌نمایش و گرافیک")
@@ -148,8 +152,10 @@ class MainActivity : Activity() {
         addRow(root, "وضوح صفحه", "${metrics.widthPixels} × ${metrics.heightPixels}")
         addRow(root, "تراکم صفحه", "${metrics.densityDpi} DPI")
         addRow(root, "اندازه چگالی", String.format(Locale.US, "%.2f", metrics.density))
-        addRow(root, "نسخه OpenGL ES", getGlVersion())
-        addRow(root, "مدل دقیق GPU", "در این نسخه هنوز شناسایی نشده")
+        addRow(root, "نسخه OpenGL ES", hardware.glVersion.ifBlank { getGlVersion() })
+        addRow(root, "سازنده GPU", hardware.gpuVendor.ifBlank { "قابل شناسایی نبود" })
+        addRow(root, "مدل / Renderer گرافیک", hardware.gpuRenderer.ifBlank { "قابل شناسایی نبود" })
+        addRow(root, "وضعیت حرارتی سیستم", hardware.thermalStatus)
 
         addSection(root, "باتری و تجهیزات")
         addRow(root, "وضعیت باتری", getBatteryInfo())
@@ -161,32 +167,11 @@ class MainActivity : Activity() {
         addRow(root, "شبکه موبایل", supported("android.hardware.telephony"))
 
         addSection(root, "بررسی سازگاری بازی‌ها")
-        addText(root, "نتایج بر اساس حداقل نیازمندی‌های ثبت‌شده است؛ سازگاری نهایی و سرعت اجرای بازی باید جداگانه بررسی شود.")
-
-        addGameCategory(root, "تیراندازی و آنلاین", listOf(
-            Game("PUBG Mobile", extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی"),
-            Game("Free Fire", android = 4, ram = 1.0, storage = 1.5),
-            Game("Call of Duty Mobile", android = 6, ram = 2.0),
-            Game("Standoff 2", ram = 2.0, storage = 2.0, extra = "رم پیشنهادی ۴ گیگابایت یا بیشتر")
-        ))
-
-        addGameCategory(root, "فوتبال", listOf(
-            Game("eFootball", android = 7, ram = 2.0, cores = 4, bit64 = true),
-            Game("EA SPORTS FC Mobile", android = 6, ram = 1.7, cores = 4, extra = "مدل GPU و سرعت CPU هم باید بررسی شود"),
-            Game("Dream League Soccer", extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی")
-        ))
-
-        addGameCategory(root, "مسابقه‌ای و رانندگی", listOf(
-            Game("Asphalt Legends", android = 9, extra = "سخت‌افزار گرافیکی هم باید بررسی شود"),
-            Game("CarX Street", extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی"),
-            Game("Real Racing 3", extra = "نیازمند بررسی مشخصات رسمی نسخه فعلی")
-        ))
-
-        addGameCategory(root, "ماجراجویی و جهان‌باز", listOf(
-            Game("Genshin Impact", android = 10, ram = 4.0, storage = 40.0, bit64 = true, extra = "GPU غیر PowerVR و چیپست مناسب نیز لازم است"),
-            Game("Minecraft", android = 9, ram = 1.1, storage = 1.0, gl = 31),
-            Game("Roblox", android = 8, gl = 30)
-        ))
+        addText(root, "در این نسخه فقط اطلاعاتی نمایش داده می‌شود که از منبع معتبر قابل تأیید باشد. تا زمان ثبت حداقل نیازمندی رسمی و نسخه دقیق هر بازی، نتیجه قطعی یا امتیاز ساختگی ارائه نمی‌شود.")
+        addUnverifiedGameCategory(root, "تیراندازی و آنلاین", listOf("PUBG Mobile", "Free Fire", "Call of Duty Mobile", "Standoff 2"))
+        addUnverifiedGameCategory(root, "فوتبال", listOf("eFootball", "EA SPORTS FC Mobile", "Dream League Soccer"))
+        addUnverifiedGameCategory(root, "مسابقه‌ای و رانندگی", listOf("Asphalt Legends", "CarX Street", "Real Racing 3"))
+        addUnverifiedGameCategory(root, "ماجراجویی و جهان‌باز", listOf("Genshin Impact", "Minecraft", "Roblox"))
 
         val footer = TextView(this).apply {
             text = "توان‌سنج گوشی علی آسان  |  آموزش آسان تکنولوژی"
@@ -300,6 +285,49 @@ class MainActivity : Activity() {
         root.addView(card, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(8) })
+    }
+
+    private fun addUnverifiedGameCategory(
+        root: LinearLayout,
+        category: String,
+        games: List<String>
+    ) {
+        addSection(root, category)
+        for (game in games) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(dp(15), dp(14), dp(15), dp(14))
+                background = rounded(Color.WHITE, 17)
+                if (Build.VERSION.SDK_INT >= 21) elevation = dp(1).toFloat()
+            }
+            val name = TextView(this).apply {
+                text = game
+                textSize = 16f
+                setTextColor(navy)
+                setTypeface(typeface, Typeface.BOLD)
+            }
+            val status = TextView(this).apply {
+                text = "اطلاعات کافی برای تشخیص وجود ندارد"
+                textSize = 14f
+                setTextColor(blue)
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(0, dp(8), 0, dp(4))
+            }
+            val note = TextView(this).apply {
+                text = "نیازمندی رسمی نسخه فعلی این بازی هنوز در پایگاه داده تأیید نشده است. این پیام به معنی ناسازگاری یا سازگاری گوشی نیست."
+                textSize = 12f
+                setTextColor(muted)
+                setLineSpacing(dp(3).toFloat(), 1f)
+            }
+            card.addView(name)
+            card.addView(status)
+            card.addView(note)
+            root.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(9) })
+        }
     }
 
     private fun addGameCategory(root: LinearLayout, category: String, games: List<Game>) {
