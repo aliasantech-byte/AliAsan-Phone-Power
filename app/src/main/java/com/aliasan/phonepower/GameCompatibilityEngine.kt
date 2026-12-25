@@ -33,7 +33,7 @@ object GameCompatibilityEngine {
     val verifiedGames = listOf(
         GameRequirement(
             name = "Free Fire",
-            minimumAndroid = 5,
+            minimumAndroid = 19,
             minimumRamGb = 1.0,
             minimumStorageGb = 1.5,
             minimumCpuCores = 2,
@@ -44,7 +44,7 @@ object GameCompatibilityEngine {
         ),
         GameRequirement(
             name = "eFootball",
-            minimumAndroid = 7,
+            minimumAndroid = 24,
             minimumRamGb = 2.0,
             minimumCpuCores = 4,
             minimumCpuClockGhz = 1.5,
@@ -55,7 +55,7 @@ object GameCompatibilityEngine {
         ),
         GameRequirement(
             name = "Genshin Impact",
-            minimumAndroid = 10,
+            minimumAndroid = 29,
             minimumRamGb = 4.0,
             requires64BitArm = true,
             minimumSocNote = "حداقل رسمی: Snapdragon 660 یا Helio G88 و بالاتر؛ مقایسه دقیق مدل چیپست هنوز انجام نشده است.",
