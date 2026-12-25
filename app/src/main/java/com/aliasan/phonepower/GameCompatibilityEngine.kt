@@ -57,6 +57,7 @@ object GameCompatibilityEngine {
             name = "Genshin Impact",
             minimumAndroid = 29,
             minimumRamGb = 4.0,
+            minimumStorageGb = 40.0,
             requires64BitArm = true,
             minimumSocNote = "حداقل رسمی: Snapdragon 660 یا Helio G88 و بالاتر؛ مقایسه دقیق مدل چیپست هنوز انجام نشده است.",
             excludesPowerVr = true,
